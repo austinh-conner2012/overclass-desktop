@@ -1,8 +1,9 @@
-// Overclass for Windows, Mac and Linux (Chromebook): the game from overclasshq.com in its own window.
-// It's the same game as the website — accounts, multiplayer, the shop, leaderboards — and always
-// the latest version. Once you've played online it also starts offline (solo play).
-// F11 toggles full screen.
-const { app, BrowserWindow, Menu, ipcMain, shell, screen } = require('electron');
+// Crown of Seams for Windows, Mac and Linux (Chromebook): the game from overclasshq.com in its own window.
+// It's the same game as the website (your kingdom, your account, the Multiverse) and always the latest
+// version. F11 toggles full screen.
+// (The app was called Overclass until 2.0. Its package name, its id and the folder it keeps things in
+// are still that, so an installed copy updates in place and nothing saved is lost.)
+const { app, BrowserWindow, Menu, ipcMain, shell, screen, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { startUpdates, checkNow } = require('./updater');
@@ -12,7 +13,11 @@ const { copyStorage } = require('./migrate');
 // its old name: links to it still open in the app, and what you'd saved there moves across once (migrate.js).
 const SITE = 'https://overclasshq.com';
 const OLD_SITE = 'https://xgameshq.com';
-const GAME = SITE + '/portal-arena';
+const GAME = SITE + '/crown-of-seams';                                 // (straight to the game: no redirect on the way)
+
+// Everything kept on this computer (the saved kingdom, the sign-in, what the game keeps to open quickly)
+// stays in the folder it has always been in. Under the app's new name it would start empty.
+app.setPath('userData', path.join(app.getPath('appData'), 'Overclass'));
 
 // Settings the game can change (Graphics → VSync); they need a restart, so they're read up front.
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
@@ -75,8 +80,8 @@ function createWindow() {
     height: 800,
     minWidth: 800,
     minHeight: 500,
-    title: 'Overclass',
-    backgroundColor: '#090b10',
+    title: 'Crown of Seams',
+    backgroundColor: '#0b0907',                                      // the game page's own dark, so nothing flashes as it arrives
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -84,6 +89,7 @@ function createWindow() {
       sandbox: true,
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false,                                   // keep full speed (and online play) when the window isn't focused
+      v8CacheOptions: 'bypassHeatCheck',                             // keep the game's compiled script from the first run on (it is 2 MB: compiling it again each start is slow)
     },
   });
   win.loadURL(GAME);
@@ -116,13 +122,16 @@ function createWindow() {
 if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
 
 app.whenReady().then(async () => {
-  // First start on the new address: bring your saved game across from the old one (once).
+  session.defaultSession.preconnect({ url: SITE, numSockets: 2 });   // reach for the site while the window is still being made
+  // First start on the new address: bring your saved game across from the old one (once). Only if there
+  // is anything saved at all: a new install opens the game at once.
   if (!settings.movedToOverclassHq) {
-    const r = await copyStorage(OLD_SITE, SITE);
+    const saved = fs.existsSync(path.join(app.getPath('userData'), 'Local Storage'));
+    const r = saved ? await copyStorage(OLD_SITE, SITE) : { copied: 0, kept: 0 };
     if (r) { settings.movedToOverclassHq = true; try { fs.writeFileSync(settingsFile, JSON.stringify(settings)); } catch (e) {} }
   }
   const win = createWindow();
-  startUpdates(win);                                                 // keeps this app itself up to date
+  setTimeout(() => { if (!win.isDestroyed()) startUpdates(win); }, 6000);   // keeps this app itself up to date (after the game is up: it never competes with the game for the network)
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

@@ -1,8 +1,8 @@
 {
   "name": "overclass",
-  "productName": "Overclass",
-  "version": "1.5.2",
-  "description": "Overclass — eight classes, one arena. The desktop app for overclasshq.com/portal-arena.",
+  "productName": "Crown of Seams",
+  "version": "2.0.0",
+  "description": "Crown of Seams: rule a kingdom beside a tear in the world. The desktop app for overclasshq.com/crown-of-seams.",
   "main": "main.js",
   "author": "XPortal HQ",
   "license": "UNLICENSED",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.xgameshq.overclass",
-    "productName": "Overclass",
+    "productName": "Crown of Seams",
     "copyright": "XPortal HQ",
     "files": [
       "main.js",
@@ -48,7 +48,8 @@
       ],
       "category": "public.app-category.games",
       "identity": null,
-      "artifactName": "Overclass-mac.${ext}"
+      "artifactName": "Crown-of-Seams-mac.${ext}",
+      "icon": "build/icon-mac.png"
     },
     "win": {
       "target": [
@@ -58,14 +59,15 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "nsis": {
-      "artifactName": "Overclass-Setup.exe",
+      "artifactName": "Crown-of-Seams-Setup.exe",
       "oneClick": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Overclass"
+      "shortcutName": "Crown of Seams"
     },
     "linux": {
       "target": [
@@ -79,7 +81,9 @@
       ],
       "category": "Game",
       "maintainer": "XPortal HQ <austinh-conner2012@users.noreply.github.com>",
-      "artifactName": "Overclass-linux-${arch}.${ext}"
+      "artifactName": "Crown-of-Seams-linux-${arch}.${ext}",
+      "icon": "build/icon.png",
+      "synopsis": "Rule a kingdom beside a tear in the world"
     },
     "afterSign": "build/adhoc-sign.js",
     "publish": [

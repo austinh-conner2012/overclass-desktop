@@ -8,7 +8,7 @@
 const { BrowserWindow, net, session } = require('electron');
 
 const PAGE = '/__overclass-move__';
-const EMPTY = '<!doctype html><meta charset="utf-8"><title>Overclass</title>';
+const EMPTY = '<!doctype html><meta charset="utf-8"><title>Crown of Seams</title>';
 
 // Copies localStorage from `from` to `to` (both origins, like 'https://xgameshq.com').
 // Resolves to { copied, kept } or null if it couldn't run; it never rejects and gives up after 8 s.

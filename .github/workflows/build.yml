@@ -1,4 +1,4 @@
-# Builds Overclass for Windows (.exe), Mac (.dmg) and Linux / Chromebook (.deb) on GitHub's own
+# Builds Crown of Seams for Windows (.exe), Mac (.dmg) and Linux / Chromebook (.deb) on GitHub's own
 # machines, and publishes them as a release. Push a tag like v1.0.1 (or run it by hand) to build.
 name: Build desktop app
 
@@ -27,9 +27,17 @@ jobs:
       - run: npx electron-builder --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+      # Apps installed before the rename (Overclass 1.x) update themselves from a file called Overclass-mac.zip with
+      # Overclass.app inside. Each release carries this same app under that name too, so they move across unasked.
+      - name: "Mac: a copy under the app's old name"
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p compat
+          ditto "dist/mac-universal/Crown of Seams.app" compat/Overclass.app
+          ditto -c -k --keepParent compat/Overclass.app dist/Overclass-mac.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: overclass-${{ matrix.os }}
+          name: crown-of-seams-${{ matrix.os }}
           path: |
             dist/*.exe
             dist/*.dmg
@@ -50,12 +58,14 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
-          name: Overclass ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          name: Crown of Seams ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
           make_latest: true
           files: out/*
           body: |
-            **Windows:** download `Overclass-Setup.exe` and run it. Windows may say it "protected your PC" (the app isn't signed with a paid certificate) — click **More info → Run anyway**.
+            **Windows:** download `Crown-of-Seams-Setup.exe` and run it. Windows may say it "protected your PC" (the app isn't signed with a paid certificate): click **More info → Run anyway**.
 
-            **Mac:** download `Overclass-mac.dmg`, open it and drag Overclass into Applications. The first time, right-click the app and choose **Open** (or System Settings → Privacy & Security → **Open Anyway**).
+            **Mac:** download `Crown-of-Seams-mac.dmg`, open it and drag Crown of Seams into Applications. The first time, right-click the app and choose **Open** (or System Settings → Privacy & Security → **Open Anyway**).
 
-            **Chromebook:** the easiest way is the **Install app** button in the game at https://overclasshq.com/portal-arena. Or turn on Linux (Settings → Advanced → Developers) and open `Overclass-linux-amd64.deb` (or `-arm64.deb` on ARM Chromebooks) from your Files app.
+            **Chromebook:** the easiest way is **Install** at https://overclasshq.com/download. Or turn on Linux (Settings → Advanced → Developers) and open `Crown-of-Seams-linux-amd64.deb` (or `-arm64.deb` on ARM Chromebooks) from your Files app.
+
+            Already have the app from when it was called Overclass? It updates itself to this one, and your kingdom comes with it. (`Overclass-mac.zip` is only there for that.)
