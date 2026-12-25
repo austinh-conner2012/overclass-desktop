@@ -2,7 +2,24 @@
 // its version, Check for updates, and the window's size.
 const { contextBridge, ipcRenderer } = require('electron');
 
+const edition = location.origin === 'https://overclasshq.com' && ipcRenderer.sendSync('crown:edition');
+const steam = edition === 'steam'
+  ? ipcRenderer.sendSync('crown:identity') : null;
+if (steam) contextBridge.exposeInMainWorld('OverclassSteam', {
+  ...steam, getAuthTicket: () => ipcRenderer.invoke('crown:ticket'),
+});
 contextBridge.exposeInMainWorld('overclassDesktop', {
+  edition,
+  lastCrash: location.origin === 'https://overclasshq.com' ? ipcRenderer.sendSync('crown:crash') : null,
+  quit: () => ipcRenderer.invoke('crown:quit'),
+  ...(steam ? {
+    steamId: steam.steamId,
+    award: id => ipcRenderer.invoke('crown:award', id),
+    story: {
+      read: i => ipcRenderer.invoke('crown:read', i),
+      write: (i, revision, data) => ipcRenderer.invoke('crown:write', i, revision, data),
+    },
+  } : {}),
   getVsync: () => ipcRenderer.invoke('overclass:get-vsync'),
   setVsync: on => ipcRenderer.invoke('overclass:set-vsync', !!on),
   version: () => ipcRenderer.invoke('overclass:version'),
