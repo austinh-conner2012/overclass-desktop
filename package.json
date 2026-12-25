@@ -9,7 +9,10 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "preview": "node build/edition.js --preview",
+    "steam": "node build/edition.js",
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "electron": "33.4.11",
@@ -25,7 +28,9 @@
       "preload.js",
       "updater.js",
       "offline.html",
-      "icon.png"
+      "icon.png",
+      "steam.js",
+      "!node_modules/steamworks.js/**/*"
     ],
     "directories": {
       "output": "dist",
@@ -95,6 +100,7 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "6.3.9"
+    "electron-updater": "6.3.9",
+    "steamworks.js": "0.4.0"
   }
 }

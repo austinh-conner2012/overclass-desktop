@@ -37,3 +37,29 @@ looks for.
 
 The icon is the game's own (`games/crown-of-seams/src/favicon.svg` in the site's repository), drawn at 1024 px:
 `build/icon.png` to the edges (Windows, Linux), `build/icon-mac.png` inset on the Mac's grid, `icon.png` the window's.
+
+## Installed Story and the Steam edition
+
+Run `npm ci` here. In xgames, run `npm run build:games`. Set `CROWN_GAME` to the absolute path to `public/crown-of-seams` if the repositories are not siblings. The packager checks the production script hash and rejects development output. Use a clean output directory for each platform.
+
+* `npm test` checks slot revisions, cloud failure, auth ticket lifetime and the installed resource boundary with local doubles.
+* `npm run preview` builds a standalone offline Story preview for the current platform. Add `-- --win` or `-- --linux` for x64 directory builds. Launch `Crown of Seams.exe` on Windows or `crown-of-seams` on Linux with the resources folder beside it. The preview uses a separate profile and has no Steam connection.
+* With the game's assigned `STEAM_APP_ID` in the build environment, `npm run steam` builds the Steam directory under `dist/steam`. Serve that directory as the depot. Don't include a developer app ID file, a Web API key or account credentials. No command here uploads a depot.
+* `npm run dist` continues to build the existing website client. Neither the preview nor the Steam edition runs the standalone GitHub updater.
+
+### Integration checklist
+
+1. Configure the same App ID in Steamworks and the site's steam-auth service. Keep the Web API key in the server's secret store. The existing site bridge uses a Web API ticket with identity `overclass`. Story works without an XGames login. The Multiverse needs the online site and an XGames account.
+2. Configure Steam Cloud for Remote Storage API writes. Allow at least three files and room for three 6 MiB payloads plus metadata. `story-1.json` through `story-3.json` hold revisioned compressed saves. Don't add Auto-Cloud rules over the browser profile. Test a clean machine, offline progress, disabled sync, two diverging devices, recovery and switching Steam users.
+3. Publish the achievement definitions below in the partner test environment. Test each against a clean profile, restart and verify the overlay. The game also checks existing milestones on the next successful Story save.
+
+| API name | Player milestone |
+| --- | --- |
+| BREAK_THE_BARS | Escape the cell |
+| WIN_THE_CROWN | Finish the opening |
+| SEAL_THE_NEST | Seal the nest |
+| FIRST_CHOICE | Choose the fate of the lost |
+| HIGH_KEEP | Reach Keep level three |
+| AT_THE_LOOM | Complete a campaign ending |
+
+Install from a private branch before release. Test an update over a populated profile and a rollback, recheck saves while offline, and test sign-in, controller, overlay, cloud conflict and quit on every supported platform. A preview or a mocked test cannot certify Steam.
