@@ -63,3 +63,13 @@ Run `npm ci` here. In xgames, run `npm run build:games`. Set `CROWN_GAME` to the
 | AT_THE_LOOM | Complete a campaign ending |
 
 Install from a private branch before release. Test an update over a populated profile and a rollback, recheck saves while offline, and test sign-in, controller, overlay, cloud conflict and quit on every supported platform. A preview or a mocked test cannot certify Steam.
+
+### Social in the installed Steam game
+
+**Social → Steam achievements** opens Steam’s achievements panel even when signed out of the game site. After a successful Story checkpoint, the game keeps unsent award IDs locally per Steam user. Other characters, site credentials and cloud files are excluded from the queue. It retries at launch, on reconnect and about once a minute when pending. **Retry** requests an immediate attempt. The client checks cached activation and asks Steam to store the stats. Acceptance by the local SDK does not certify synchronization with the partner service.
+
+**Social → Party → Invite via Steam** opens the Steam friend picker while online in a public numbered planet or one of the six campaign frontiers. Enable invitations and activity sharing, with availability set to Online. No private world codes, home addresses, character identifiers, tokens or player names go into the lobby metadata. The invitation carries only a known destination and an expiry. Repeated clicks reuse the same private lobby for up to ten minutes. Leaving the world, losing the connection, going private and quitting all close the picker’s lobby.
+
+**Social → Requests → Review** checks an accepted Steam invitation, whether the game was already running or Steam launched it using `+connect_lobby`. It briefly joins the Steam lobby to read the destination, then leaves. Review the open PvP warning. Choose **Enter** or **Switch world** to travel, or cancel. The realm still checks access, capacity and character progress. A Steam invitation does not add a friend, form a party, grant building rights or reserve a place.
+
+Before shipping the Steam depot, check with two licensed test users. Try an invitation while the second player is in-game and again from a closed game. Test overlay disabled, changing worlds, privacy changes, travel locks, expiry, loss of connection, switching Steam users, and a pending unlock before and after restarting. Do not include any test credentials, account data or App ID file in the package. The [Steam lobby guide](https://partner.steamgames.com/doc/features/multiplayer/matchmaking) and [achievement API](https://partner.steamgames.com/doc/api/ISteamUserStats) describe the platform side.
