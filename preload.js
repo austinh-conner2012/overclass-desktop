@@ -15,6 +15,14 @@ contextBridge.exposeInMainWorld('overclassDesktop', {
   ...(steam ? {
     steamId: steam.steamId,
     award: id => ipcRenderer.invoke('crown:award', id),
+    achievements: () => ipcRenderer.invoke('crown:achievements'),
+    invitations: {
+      invite: room => ipcRenderer.invoke('crown:invite', room),
+      end: () => ipcRenderer.invoke('crown:endInvite'),
+      pending: () => ipcRenderer.invoke('crown:pending'),
+      decline: key => ipcRenderer.invoke('crown:decline', key),
+      review: key => ipcRenderer.invoke('crown:review', key),
+    },
     story: {
       read: i => ipcRenderer.invoke('crown:read', i),
       write: (i, revision, data) => ipcRenderer.invoke('crown:write', i, revision, data),
