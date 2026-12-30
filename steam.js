@@ -1,3 +1,4 @@
+const { createHash } = require('node:crypto');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -37,6 +38,15 @@ function installBundle(session, net, root, forceOffline = false) {
 
 // Steam stores only compressed Story slots. Keep device settings, sign-in
 // material, the online realm and the server's revisions outside these files.
+// An incrementing number can be reused on two independently syncing PCs.
+// Keep at most 128 checkpoint fingerprints, newest parent first, never a
+// second copy of the kingdom. Older clients ignore this optional field.
+const fingerprint = body => createHash('sha256').update(body).digest('base64');
+function parents(row) {
+  const list = row.parents;
+  return Array.isArray(list) && list.length < row.revision && list.length <= 128 &&
+    list.every(id => typeof id === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(id)) ? list : [];
+}
 function storyCloud(cloud) {
   function file(slot) {
     if (![0, 1, 2].includes(slot)) throw Error('Invalid slot');
@@ -46,18 +56,30 @@ function storyCloud(cloud) {
   function read(slot) {
     const key = file(slot);
     if (!cloud.fileExists(key)) return { revision:0, data:null };
-    const row = JSON.parse(cloud.readFile(key));
-    if (!Number.isSafeInteger(row.revision) || row.revision <= 0 || !valid(row.data)) throw Error('Unreadable cloud save');
-    return row;
+    const raw = cloud.readFile(key);
+    let row;
+    try { row = JSON.parse(raw); } catch { /* preserve unreadable files */ }
+    if (!Number.isSafeInteger(row?.revision) || row.revision <= 0 || !valid(row.data)) {
+      throw Object.assign(Error('Unreadable cloud save'), { damaged:true });
+    }
+    return { revision:row.revision, data:row.data, parents:parents(row) };
   }
   function valid(s) { return typeof s === 'string' && s.length <= 6*1024*1024 && /^H4sI[A-Za-z0-9+/]+=*$/.test(s); }
-  function write(slot, expected, data) {
+  function write(slot, expected, data, base) {
     if (typeof data === 'string' && data.length > 6*1024*1024) return {error:'too-large'};
     if (!valid(data)) throw Error('Invalid checkpoint');
     const previous = read(slot);
-    if (previous.revision !== expected) return { error:'conflict' };
+    if (previous.revision !== expected || expected >= Number.MAX_SAFE_INTEGER) return { error:'conflict' };
+    // Recheck on the native side. Steam can replace a file between the
+    // renderer’s last read and this IPC request without changing its number.
+    const parent = previous.data ? fingerprint(previous.data) : '';
+    if (base !== undefined && base !== parent) return { error:'conflict' };
     const revision = expected + 1;
-    if (!cloud.writeFile(file(slot), JSON.stringify({ revision, data }))) throw Error('Cloud write failed');
+    const trail = parent ? [parent, ...previous.parents.slice(0, 127)] : [];
+    if (!cloud.writeFile(file(slot), JSON.stringify({ revision, data, parents:trail }))) throw Error('Cloud write failed');
+    // This verifies local Remote Storage, not completion of Steam's upload.
+    const stored = read(slot);
+    if (stored.revision !== revision || stored.data !== data) return { error:'conflict' };
     return { revision };
   }
   return { read, write };
@@ -78,7 +100,7 @@ function launchLobby(argv) {
   const value = index < 0 ? '' : argv[index + 1];
   return /^[1-9]\d{0,19}$/.test(value) && BigInt(value) <= 0xffffffffffffffffn ? BigInt(value) : null;
 }
-function invitations(client, argv, now = Date.now) {
+function invitations(client, argv, now = Date.now, active = () => true) {
   const mm = client.matchmaking;
   let ticket = 0, host = null, incoming = null, generation = 0, receiving = false, opening = false;
   const leave = lobby => { try { lobby?.leave(); } catch { /* Steam closed */ } };
@@ -124,7 +146,7 @@ function invitations(client, argv, now = Date.now) {
       if (!host) {
         const gen = generation;
         const lobby = await bounded(mm.createLobby(mm.LobbyType.Private, 8));
-        if (gen !== generation) { leave(lobby); return false; }
+        if (!active() || gen !== generation) { leave(lobby); return false; }
         const until = now() + lifetime;
         host = { lobby, room, until, timer:setTimeout(end, lifetime) };
         host.timer.unref();
@@ -144,7 +166,7 @@ function invitations(client, argv, now = Date.now) {
     let lobby;
     try {
       lobby = await bounded(mm.joinLobby(current.id));
-      if (pending() !== key || lobby.id !== current.id) return null;
+      if (!active() || pending() !== key || lobby.id !== current.id) return null;
       const owner = lobby.getOwner().steamId64;
       if ((current.from && owner !== current.from) || owner === client.localplayer.getSteamId().steamId64) return null;
       const room = lobby.getData('crown-room'), until = Number(lobby.getData('crown-until'));
@@ -164,7 +186,7 @@ function invitations(client, argv, now = Date.now) {
   function dispose() {
     incoming = null;
     end();
-    for (const h of hooks) h.disconnect();
+    for (const h of hooks.splice(0)) h.disconnect();
   }
   return { invite, end, pending, decline, review, dispose };
 }
@@ -172,12 +194,25 @@ function invitations(client, argv, now = Date.now) {
 function connect(client, ipcMain, app) {
   const cloud = storyCloud(client.cloud);
   const identity = { steamId: client.localplayer.getSteamId().steamId64.toString(), name: client.localplayer.getName() };
-  ipcMain.on('crown:identity', e => { e.returnValue = allowed(e) ? identity : null; });
+  const inbox = invitations(client, process.argv, Date.now, sameUser);
+  let switched = false;
+  function sameUser() {
+    if (switched) return false;
+    try {
+      if (client.localplayer.getSteamId().steamId64.toString() === identity.steamId) return true;
+    } catch { return false; }
+    // The installed game's device keys were opened under the original user.
+    // Require a fresh launch after switching accounts, even if they switch back.
+    switched = true;
+    inbox.dispose();
+    return false;
+  }
+  ipcMain.on('crown:identity', e => { e.returnValue = allowed(e) && sameUser() ? identity : null; });
   const bind = (id, fn) => ipcMain.handle('crown:' + id, (e, ...args) => {
     if (!allowed(e)) throw Error('Invalid caller');
+    if (!sameUser()) throw Error('Steam account changed. Restart the game.');
     return fn(...args);
   });
-  const inbox = invitations(client, process.argv);
   bind('invite', inbox.invite);
   bind('endInvite', inbox.end);
   bind('pending', inbox.pending);
@@ -191,12 +226,19 @@ function connect(client, ipcMain, app) {
   const tickets = new Set();
   bind('ticket', async () => {
     const ticket = await client.auth.getAuthTicketForWebApi('overclass', 10);
+    if (!sameUser()) { ticket.cancel(); throw Error('Steam account changed. Restart the game.'); }
     tickets.add(ticket);
     setTimeout(() => { if (tickets.delete(ticket)) ticket.cancel(); }, 60000).unref();
     return ticket.getBytes().toString('hex');
   });
   app.once('before-quit', () => { inbox.dispose(); for (const t of tickets) t.cancel(); tickets.clear(); });
-  bind('read', cloud.read);
+  bind('read', slot => {
+    try { return cloud.read(slot); }
+    catch (error) {
+      if (error?.damaged) return { error:'damaged' };
+      throw error;
+    }
+  });
   bind('write', cloud.write);
   // A cached activation is not proof that StoreStats accepted a prior write.
   bind('award', id => {

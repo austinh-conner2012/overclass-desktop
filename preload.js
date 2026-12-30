@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('overclassDesktop', {
     },
     story: {
       read: i => ipcRenderer.invoke('crown:read', i),
-      write: (i, revision, data) => ipcRenderer.invoke('crown:write', i, revision, data),
+      write: (i, revision, data, base) => ipcRenderer.invoke('crown:write', i, revision, data, base),
     },
   } : {}),
   getVsync: () => ipcRenderer.invoke('overclass:get-vsync'),
