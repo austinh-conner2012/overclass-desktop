@@ -1,0 +1,44 @@
+{
+  "name": "overclass-arena",
+  "productName": "Overclass Arena",
+  "version": "1.6.0",
+  "description": "Overclass multiplayer arena shooter",
+  "main": "main.js",
+  "author": "XPortal HQ",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "test": "node --test test.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.overclasshq.arena",
+    "files": ["main.js", "navigation.js", "preload.js", "offline.html", "icon.png"],
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.games",
+      "identity": null,
+      "artifactName": "Overclass-Arena-mac.dmg",
+      "icon": "build/icon.png",
+      "extendInfo": { "NSMicrophoneUsageDescription": "Use your microphone for Overclass voice chat when you enable it." }
+    },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Overclass-Arena-Setup.exe",
+      "oneClick": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Overclass Arena"
+    },
+    "afterSign": "build/adhoc-sign.js",
+    "publish": null
+  }
+}

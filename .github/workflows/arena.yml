@@ -1,0 +1,36 @@
+name: Package Overclass Arena
+on:
+  push:
+    branches: ['release/overclass-*']
+    paths: ['arena/**', '.github/workflows/arena.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: arena
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: arena/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Overclass-Arena-${{ runner.os }}
+          path: |
+            arena/dist/*.exe
+            arena/dist/*.dmg
+          if-no-files-found: error
