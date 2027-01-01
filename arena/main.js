@@ -1,8 +1,8 @@
-// Overclass Arena is a separate app. Crown still owns the old Overclass profile and updater.
 const { app, BrowserWindow, Menu, ipcMain, shell, screen, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { SITE, GAME, destination } = require('./navigation');
+// Keep the shooter's existing profile. Crown still uses the "Overclass" folder.
 app.setPath('userData', path.join(app.getPath('appData'), 'Overclass Arena'));
 if (process.platform === 'win32') app.setAppUserModelId('com.overclasshq.arena');
 
@@ -67,7 +67,7 @@ function createWindow() {
     minWidth: 800,
     minHeight: 500,
     title: 'Overclass',
-    backgroundColor: '#090b10',
+    backgroundColor: '#0b0a08',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {

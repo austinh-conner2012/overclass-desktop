@@ -1,7 +1,7 @@
 {
   "name": "overclass-arena",
-  "productName": "Overclass Arena",
-  "version": "1.6.0",
+  "productName": "Overclass",
+  "version": "1.6.1",
   "description": "Overclass multiplayer arena shooter",
   "main": "main.js",
   "author": "XPortal HQ",
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "com.overclasshq.arena",
-    "files": ["main.js", "navigation.js", "preload.js", "offline.html", "icon.png"],
+    "files": ["main.js", "navigation.js", "preload.js", "offline.html", "icon.png", "overclass.svg"],
     "mac": {
       "target": [{ "target": "dmg", "arch": ["universal"] }],
       "category": "public.app-category.games",
@@ -29,14 +29,14 @@
     },
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "artifactName": "Overclass-Arena-Setup.exe",
       "oneClick": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Overclass Arena"
+      "shortcutName": "Overclass"
     },
     "afterSign": "build/adhoc-sign.js",
     "publish": null
